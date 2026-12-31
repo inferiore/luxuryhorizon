@@ -19,3 +19,6 @@ jobs:
           script: |
             sudo git -C /home/ederb1_1c/luxuryhorizon pull
             cd /home/ederb1_1c/luxuryhorizon && sudo docker compose up -d --build
+            # Libera disco en cada despliegue: imágenes que quedaron sin
+            # etiqueta tras el rebuild y caché de build. No toca volúmenes.
+            sudo docker image prune -f && sudo docker builder prune -af
