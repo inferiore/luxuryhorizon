@@ -123,6 +123,20 @@ Interactive quotation document — filled in the browser and exported to PDF. No
 - **`website/medellin.html`** — PDF-ready Medellín tour catalog (Guatapé, Comuna 13, Tour del Café, Miradores, etc.). Images in `website/images/catalogo-medellin/`. Same page-block pattern as Cartagena.
 - **`website/sai.html`** — "coming soon" placeholder for San Andrés y Providencia; not yet a real catalog.
 - Both PDF catalogs are open in browser + **Cmd+P → Save as PDF** in Chrome/Safari; responsive (desktop shows A4 pages, mobile shows full-width with 1px golden separator between pages).
+
+#### Generated from `website/catalogo.json` (spec 20 of the rag app)
+
+The catalog DATA lives in `website/catalogo.json`, which is **published by the rag app** (`rag.luxuryhorizon.lat` → Tours → "Publicar catálogo en el sitio"). That button commits the file to `main` of this repo with the message `chore: actualizar catálogo desde el administrador de tours`; the normal deploy workflow then puts it in production. Only ACTIVE tours are exported (never net prices, pier cost or operators). **Do not hand-edit prices/texts in catalogo.json — change the tour in the admin and publish**; hand edits are overwritten by the next publish.
+
+- `website/catalogo-render.js` (no dependencies, no build step) runs in the browser on `cartagena.html`, `medellin.html` and `catalogo.html`: it fetches `catalogo.json` and **hydrates** the hand-made HTML, which stays the design source:
+  - tour missing from the JSON (inactive) → its page and its index entry are hidden;
+  - name, price (and the index pill), USD (`price_usd`), "Qué incluye", "No incluye", meeting point, highlights and images come from the JSON. When the JSON text equals the HTML text, the original markup (bold, etc.) is kept; an empty JSON field keeps the design's content;
+  - a tour with no page of its own gets a standard page (Pao Pao layout) before the back cover (not added to the index);
+  - page labels, upsell boxes, price-option boxes and tags of existing pages are design and are not touched;
+  - if the JSON can't load (e.g. opening the file locally) the page stays as is.
+- Product pages are marked `data-product="<slug>"` (slug = `id` in the JSON) and highlight texts `data-hl="<index>" data-hl-part="t|d|f"`. **When adding a page by hand, add those attributes** (copy an existing page) or the script will treat the tour as new and render a generic page for it.
+- Each page's i18n script calls `LHCatalog.init({...})` right before `applyLang(lang)` (it must run before applying the saved language). Bump `catalogo-render.js?v=N` when changing the script (nginx caches `.js` for 7 days).
+- Tests of the pure functions: `node --test tests/*.test.js`.
 - New images from Drive: use `mcp__claude_ai_Google_Drive__download_file_content` → decode with Python (see `catalogo_drive.md` memory) → save to the matching `website/images/catalogo*/` folder.
 
 ### Design System
@@ -204,7 +218,7 @@ Leer con `mcp__claude_ai_Google_Drive__read_file_content` usando el ID del sprea
 2. Descargar con `mcp__claude_ai_Google_Drive__download_file_content` — el resultado es JSON `{content (base64), id, mimeType, title}` guardado en disco.
 3. Procesar con Python Pillow — **siempre** corregir EXIF y recortar a 1200×800px, quality=82. Si Pillow no está: `pip3 install Pillow --break-system-packages`.
 4. Guardar en `website/images/catalogo/{clubname}-{n}.jpg` (minúsculas, sin espacios).
-5. Actualizar `<img src="...">` en `website/cartagena.html` con `Edit` (nunca `Write` sobre todo el archivo).
+5. Actualizar `<img src="...">` en `website/cartagena.html` con `Edit` (nunca `Write` sobre todo el archivo), y agregar la URL de la imagen al tour en el administrador (rag → Tours) para que el catálogo publicado la incluya.
 6. Saltar archivos PNG mayores de 20MB.
 
 ## Key URLs
